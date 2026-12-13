@@ -67,25 +67,29 @@ class MainActivity : ComponentActivity() {
       WeComposeTheme(viewModel.theme) {
         val pagerState = rememberPagerState { 4 }
         val scope = rememberCoroutineScope()
-        val useRail = currentWindowAdaptiveInfoV2().windowSizeClass
+        val adaptiveInfo = currentWindowAdaptiveInfoV2()
+        val useRail = adaptiveInfo.windowSizeClass
           .isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
         val backStack = rememberNavBackStack(Home)
+        val popToHome: () -> Unit = {
+          while (backStack.size > 1) {
+            backStack.removeLastOrNull()
+          }
+        }
         Row(Modifier.fillMaxSize()) {
           if (useRail) {
             WeNavigationRail(pagerState.currentPage,
               {
-                while (backStack.size > 1) {
-                  backStack.removeLastOrNull()
-                }
+                popToHome()
                 scope.launch { pagerState.scrollToPage(it) }
               })
           }
           NavDisplay(
             backStack,
-            Modifier.clipToBounds(),
+            Modifier.weight(1f).clipToBounds(),
             sceneStrategies = listOf(rememberListDetailSceneStrategy(
               backNavigationBehavior = BackNavigationBehavior.PopUntilContentChange,
-              directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
+              directive = calculatePaneScaffoldDirective(adaptiveInfo)
                 .copy(horizontalPartitionSpacerSize = 0.dp)
             )),
             entryDecorators = listOf(
@@ -114,9 +118,7 @@ class MainActivity : ComponentActivity() {
               ) { HomePage(viewModel, pagerState, !useRail,
                 {scope.launch { pagerState.animateScrollToPage(it) } }
                 ) {
-                while (backStack.size > 1) {
-                  backStack.removeLastOrNull()
-                }
+                popToHome()
                 backStack.add(ChatDetails(it.friend.id)) }
               }
               entry<ChatDetails>(
